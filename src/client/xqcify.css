@@ -1,0 +1,169 @@
+/* Native composer toolbar button + no-mix toggle styled with DeepSeek Harness --dsw-* tokens. */
+
+.dsh-xqcify-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  vertical-align: middle;
+}
+
+.dsh-xqcify-btn,
+.dsh-xqcify-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border: 1px solid transparent;
+  background: var(--dsw-specific-selector, rgba(128, 128, 128, 0.12));
+  color: var(--dsw-alias-label-secondary, inherit);
+  font-family: var(--dsw-font-family, inherit);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.dsh-xqcify-btn {
+  gap: 4px;
+  min-width: 32px;
+  padding: 0 9px;
+  border-radius: var(--dsw-radius-sm, 6px);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.dsh-xqcify-group .dsh-xqcify-btn {
+  border-radius: var(--dsw-radius-sm, 6px) 0 0 var(--dsw-radius-sm, 6px);
+}
+
+.dsh-xqcify-toggle {
+  padding: 0 7px;
+  border-radius: 0 var(--dsw-radius-sm, 6px) var(--dsw-radius-sm, 6px) 0;
+  font-size: 11.5px;
+  line-height: 18px;
+}
+
+@media (hover: hover) {
+  .dsh-xqcify-btn:hover:not(:disabled),
+  .dsh-xqcify-toggle:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover-solid, rgba(128, 128, 128, 0.2));
+    color: var(--dsw-alias-label-primary, inherit);
+  }
+}
+
+.dsh-xqcify-btn:active:not(:disabled),
+.dsh-xqcify-toggle:active:not(:disabled) {
+  transform: translateY(0.5px);
+}
+
+.dsh-xqcify-btn:focus-visible,
+.dsh-xqcify-toggle:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid
+    var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #3b82f6));
+  outline-offset: 2px;
+}
+
+.dsh-xqcify-btn:disabled,
+.dsh-xqcify-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.dsh-xqcify-toggle[data-pressed='true'] {
+  background: rgba(234, 179, 8, 0.16);
+  border-color: rgba(234, 179, 8, 0.4);
+  color: #b45309;
+}
+
+:root[data-theme='dark'] .dsh-xqcify-toggle[data-pressed='true'],
+[data-theme='dark'] .dsh-xqcify-toggle[data-pressed='true'] {
+  color: #facc15;
+}
+
+@media (hover: hover) {
+  .dsh-xqcify-toggle[data-pressed='true']:hover:not(:disabled) {
+    background: rgba(234, 179, 8, 0.24);
+  }
+}
+
+.dsh-xqcify-btn[data-loading='true'] {
+  opacity: 0.9;
+  cursor: progress;
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(234, 179, 8, 0.35);
+  color: var(--dsw-alias-label-primary, inherit);
+}
+
+.dsh-xqcify-btn[data-active='true'] {
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(234, 179, 8, 0.32);
+  color: var(--dsw-alias-label-primary, inherit);
+}
+
+@media (hover: hover) {
+  .dsh-xqcify-btn[data-active='true']:hover:not(:disabled) {
+    background: rgba(234, 179, 8, 0.22);
+  }
+}
+
+.dsh-xqcify-btn[data-flash='true'] {
+  background: rgba(234, 179, 8, 0.18);
+  border-color: rgba(234, 179, 8, 0.45);
+  color: #b45309;
+}
+
+:root[data-theme='dark'] .dsh-xqcify-btn[data-flash='true'],
+[data-theme='dark'] .dsh-xqcify-btn[data-flash='true'] {
+  color: #facc15;
+}
+
+.dsh-xqcify-bolt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: #eab308;
+}
+
+.dsh-xqcify-btn[data-loading='true'] .dsh-xqcify-bolt {
+  animation: dsh-xqcify-pulse 850ms ease-in-out infinite;
+}
+
+@keyframes dsh-xqcify-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsh-xqcify-btn[data-loading='true'] .dsh-xqcify-bolt {
+    animation: none;
+  }
+}
+
+.dsh-xqcify-label {
+  display: inline-block;
+}
+
+@container (max-width: 440px) {
+  .dsh-xqcify-btn:not([data-flash='true']):not([data-loading='true']) {
+    padding: 0 7px;
+  }
+
+  .dsh-xqcify-btn:not([data-flash='true']):not([data-loading='true']) .dsh-xqcify-label {
+    display: none;
+  }
+
+  .dsh-xqcify-toggle {
+    padding: 0 5px;
+    font-size: 11px;
+  }
+}
