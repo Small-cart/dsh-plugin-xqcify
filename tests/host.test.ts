@@ -203,15 +203,15 @@ describe('Host plugin (src/index.ts)', () => {
     })
   })
 
-  it('runs /xqcify host command via DeepSeek Flash (including --pure / --mix flags) and survives duplicate command errors', async () => {
-    const capturedSystems: string[] = []
+  it('runs /xqcify host command via DeepSeek Flash (including --pure / --mix / --think flags) and survives duplicate command errors', async () => {
+    const capturedCalls: { system?: string; maxTokens?: number }[] = []
     const llm: DshLlmRuntime = {
       listProviders: () => [{ id: 'deepseek-official', name: 'DeepSeek' }],
       listModels: async () => [
         { provider: 'deepseek-official', id: 'deepseek-flash', name: 'DeepSeek-V4.1-Flash' },
       ],
       stream: (call) => {
-        capturedSystems.push(call.system ?? '')
+        capturedCalls.push({ system: call.system, maxTokens: call.maxTokens })
         return (async function* () {
           yield { type: 'text-delta', index: 0, text: '兄弟们直接把这个 PR 合了！' } as const
           yield { type: 'finish', reason: { kind: 'stop' } } as const
@@ -226,13 +226,15 @@ describe('Host plugin (src/index.ts)', () => {
       kind: 'success',
       text: '兄弟们直接把这个 PR 合了！',
     })
-    expect(capturedSystems[0]).not.toContain('绝对不要中英混搭')
+    expect(capturedCalls[0]?.system).not.toContain('绝对不要中英混搭')
+    expect(capturedCalls[0]?.maxTokens).toBe(1024)
 
-    expect(await command.handler({ rawInput: '--pure 帮我合并这个 PR' })).toEqual({
+    expect(await command.handler({ rawInput: '--pure --think 帮我合并这个 PR' })).toEqual({
       kind: 'success',
       text: '兄弟们直接把这个 PR 合了！',
     })
-    expect(capturedSystems[1]).toContain('绝对不要中英混搭')
+    expect(capturedCalls[1]?.system).toContain('绝对不要中英混搭')
+    expect(capturedCalls[1]?.maxTokens).toBe(4096)
 
     expect(await command.handler({ rawInput: '   ' })).toMatchObject({ kind: 'error' })
     expect(await command.handler({ rawInput: '```js\n1\n```' })).toMatchObject({ kind: 'error' })

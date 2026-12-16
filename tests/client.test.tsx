@@ -184,6 +184,7 @@ function createClientHarness(options?: {
             t={t}
             useShortcutKeys={bindHook(hooks.shortcutKeys as ObservableSnapshot<readonly string[]>)}
             useNoMixedLanguage={bindHook(hooks.noMixedLanguage as ObservableSnapshot<boolean>)}
+            useThinking={bindHook(hooks.thinking as ObservableSnapshot<boolean>)}
             {...restInjected}
           />
         </div>
@@ -246,7 +247,7 @@ describe('Client plugin & XqcifyButton', () => {
     expect(harness.rpcCall).toHaveBeenLastCalledWith(
       XQCIFY_RPC_CHANNEL,
       XQCIFY_RPC_ENDPOINT,
-      { prompt: '帮我修一下登录报错', attempt: 1, noMixedLanguage: false },
+      { prompt: '帮我修一下登录报错', attempt: 1, noMixedLanguage: false, thinking: false },
       expect.any(AbortSignal),
     )
 
@@ -283,6 +284,7 @@ describe('Client plugin & XqcifyButton', () => {
         previous: '兄弟们，这登录报错太离谱了，快给我修掉！',
         attempt: 2,
         noMixedLanguage: false,
+        thinking: false,
       },
       expect.any(AbortSignal),
     )
@@ -306,7 +308,7 @@ describe('Client plugin & XqcifyButton', () => {
     expect(harness.rpcCall).toHaveBeenLastCalledWith(
       XQCIFY_RPC_CHANNEL,
       XQCIFY_RPC_ENDPOINT,
-      { prompt: '顺便把注册页也检查一下', attempt: 1, noMixedLanguage: false },
+      { prompt: '顺便把注册页也检查一下', attempt: 1, noMixedLanguage: false, thinking: false },
       expect.any(AbortSignal),
     )
 
@@ -439,26 +441,33 @@ describe('Client plugin & XqcifyButton', () => {
     const view = harness.renderButton('sess-nomix')
     const mainBtn = view.container.querySelector('[data-xqcify-button]') as HTMLButtonElement
     const toggleBtn = view.container.querySelector('[data-xqcify-no-mix-toggle]') as HTMLButtonElement
+    const thinkingBtn = view.container.querySelector('[data-xqcify-thinking-toggle]') as HTMLButtonElement
 
     expect(toggleBtn.textContent).toBe('中英')
     expect(toggleBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(thinkingBtn.textContent).toBe('思考')
+    expect(thinkingBtn.getAttribute('aria-pressed')).toBe('false')
 
     fireEvent.click(toggleBtn)
+    fireEvent.click(thinkingBtn)
     expect(toggleBtn.textContent).toBe('不混搭')
     expect(toggleBtn.getAttribute('aria-pressed')).toBe('true')
     expect(toggleBtn.getAttribute('data-pressed')).toBe('true')
+    expect(thinkingBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(thinkingBtn.getAttribute('data-pressed')).toBe('true')
     expect(window.localStorage.getItem('dsh-plugin-xqcify:no-mixed-language')).toBe('1')
+    expect(window.localStorage.getItem('dsh-plugin-xqcify:thinking')).toBe('1')
 
     fireEvent.click(mainBtn)
     await waitFor(() => expect(harness.rpcCall).toHaveBeenCalledTimes(1))
     expect(harness.rpcCall).toHaveBeenLastCalledWith(
       XQCIFY_RPC_CHANNEL,
       XQCIFY_RPC_ENDPOINT,
-      { prompt: '帮我优化打包速度', attempt: 1, noMixedLanguage: true },
+      { prompt: '帮我优化打包速度', attempt: 1, noMixedLanguage: true, thinking: true },
       expect.any(AbortSignal),
     )
 
-    // New activation reads persisted toggle state from localStorage.
+    // New activation reads both persisted toggle states from localStorage.
     view.unmount()
     harness.disposeAll()
 
@@ -467,8 +476,12 @@ describe('Client plugin & XqcifyButton', () => {
     const restoredToggle = restoredView.container.querySelector(
       '[data-xqcify-no-mix-toggle]',
     ) as HTMLButtonElement
+    const restoredThinking = restoredView.container.querySelector(
+      '[data-xqcify-thinking-toggle]',
+    ) as HTMLButtonElement
     expect(restoredToggle.textContent).toBe('不混搭')
     expect(restoredToggle.getAttribute('aria-pressed')).toBe('true')
+    expect(restoredThinking.getAttribute('aria-pressed')).toBe('true')
     restored.disposeAll()
   })
 })

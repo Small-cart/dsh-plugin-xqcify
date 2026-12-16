@@ -105,6 +105,14 @@ function parseRpcEnvelope(
       message: 'Payload noMixedLanguage must be a boolean when supplied.',
     }
   }
+  const thinking = body.payload.thinking
+  if (thinking !== undefined && typeof thinking !== 'boolean') {
+    return {
+      ok: false,
+      rpcId: body.rpcId,
+      message: 'Payload thinking must be a boolean when supplied.',
+    }
+  }
   return {
     ok: true,
     rpcId: body.rpcId,
@@ -113,6 +121,7 @@ function parseRpcEnvelope(
       ...(previous === undefined ? {} : { previous }),
       ...(attempt === undefined ? {} : { attempt }),
       ...(noMixedLanguage === undefined ? {} : { noMixedLanguage }),
+      ...(thinking === undefined ? {} : { thinking }),
     },
   }
 }
@@ -218,17 +227,27 @@ export function apply(ctx: DshContext, rawConfig?: XqcifyHostConfig): void {
         return commands.register({
           name: 'xqcify',
           description: 'Use DeepSeek Flash to rewrite a prompt into xQc-style livestream commentary without sending it to the agent.',
-          input: { hint: '[--pure|--mix] <prompt>' },
+          input: { hint: '[--pure|--mix] [--think|--no-think] <prompt>' },
           handler: async ({ rawInput, signal }) => {
-            const trimmed = rawInput.trim()
-            let promptText = trimmed
+            let promptText = rawInput.trim()
             let noMixedLanguage: boolean | undefined
-            if (/^--(?:pure|no-mix)(?:\s+|$)/i.test(trimmed)) {
-              noMixedLanguage = true
-              promptText = trimmed.replace(/^--(?:pure|no-mix)\s*/i, '')
-            } else if (/^--mix(?:\s+|$)/i.test(trimmed)) {
-              noMixedLanguage = false
-              promptText = trimmed.replace(/^--mix\s*/i, '')
+            let thinking: boolean | undefined
+            while (promptText.length > 0) {
+              if (/^--(?:pure|no-mix)(?:\s+|$)/i.test(promptText)) {
+                noMixedLanguage = true
+                promptText = promptText.replace(/^--(?:pure|no-mix)\s*/i, '')
+              } else if (/^--mix(?:\s+|$)/i.test(promptText)) {
+                noMixedLanguage = false
+                promptText = promptText.replace(/^--mix\s*/i, '')
+              } else if (/^--(?:think|thinking)(?:\s+|$)/i.test(promptText)) {
+                thinking = true
+                promptText = promptText.replace(/^--(?:think|thinking)\s*/i, '')
+              } else if (/^--no-think(?:ing)?(?:\s+|$)/i.test(promptText)) {
+                thinking = false
+                promptText = promptText.replace(/^--no-think(?:ing)?\s*/i, '')
+              } else {
+                break
+              }
             }
             try {
               const result = await rewriteWithDeepSeekFlash(
@@ -236,6 +255,7 @@ export function apply(ctx: DshContext, rawConfig?: XqcifyHostConfig): void {
                 {
                   prompt: promptText,
                   ...(noMixedLanguage === undefined ? {} : { noMixedLanguage }),
+                  ...(thinking === undefined ? {} : { thinking }),
                 },
                 config,
                 signal,

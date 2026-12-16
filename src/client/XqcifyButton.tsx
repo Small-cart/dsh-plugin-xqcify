@@ -18,6 +18,8 @@ export interface XqcifyButtonProps {
   readonly useShortcutKeys: SnapshotSelectorHook<readonly string[]>
   readonly useNoMixedLanguage?: SnapshotSelectorHook<boolean>
   readonly onToggleNoMixedLanguage?: () => void
+  readonly useThinking?: SnapshotSelectorHook<boolean>
+  readonly onToggleThinking?: () => void
   readonly onRewrite: (input: InputState, inputActions: InputActions) => Promise<RewriteAttemptOutcome>
   readonly onCancel: () => void
   readonly isRewritten: (draft: string) => boolean
@@ -50,6 +52,8 @@ export function XqcifyButton({
   useShortcutKeys,
   useNoMixedLanguage,
   onToggleNoMixedLanguage,
+  useThinking,
+  onToggleThinking,
   onRewrite,
   onCancel,
   isRewritten,
@@ -59,6 +63,7 @@ export function XqcifyButton({
   const session = useSession?.(state => state)
   const shortcutKeys = useShortcutKeys(keys => keys)
   const noMixedLanguage = useNoMixedLanguage?.(value => value) ?? false
+  const thinking = useThinking?.(value => value) ?? false
   const [loading, setLoading] = useState(false)
   const [flash, setFlash] = useState<FlashState | null>(null)
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -137,7 +142,7 @@ export function XqcifyButton({
       : t('button.label')
 
   const tooltipLabel = loading
-    ? t('tooltip.loading')
+    ? (thinking ? t('tooltip.loadingThinking') : t('tooltip.loading'))
     : flash?.detail !== undefined && flash.detail.length > 0
       ? `${t(flash.key)} · ${flash.detail}`
       : active
@@ -146,6 +151,26 @@ export function XqcifyButton({
 
   const Tooltip = primitives.Tooltip
   const tooltipDisabled = session?.removed === true || readOnlySubagent
+
+  const wrapTooltip = (
+    element: React.ReactElement,
+    tip: string,
+    keys?: readonly string[],
+  ): React.ReactElement => {
+    if (Tooltip === undefined) return element
+    return (
+      <Tooltip
+        label={tip}
+        shortcutKeys={keys}
+        side="top"
+        delayMs={400}
+        disabled={tooltipDisabled}
+        portal
+      >
+        {element}
+      </Tooltip>
+    )
+  }
 
   const mainButton = (
     <button
@@ -170,65 +195,71 @@ export function XqcifyButton({
     </button>
   )
 
-  const wrappedMain =
-    Tooltip === undefined ? (
-      mainButton
-    ) : (
-      <Tooltip
-        label={tooltipLabel}
-        shortcutKeys={!loading && shortcutKeys.length > 0 ? shortcutKeys : undefined}
-        side="top"
-        delayMs={400}
-        disabled={tooltipDisabled}
-        portal
-      >
-        {mainButton}
-      </Tooltip>
-    )
+  const wrappedMain = wrapTooltip(
+    mainButton,
+    tooltipLabel,
+    !loading && shortcutKeys.length > 0 ? shortcutKeys : undefined,
+  )
 
-  if (onToggleNoMixedLanguage === undefined) {
+  const hasNoMix = onToggleNoMixedLanguage !== undefined
+  const hasThinking = onToggleThinking !== undefined
+  if (!hasNoMix && !hasThinking) {
     return wrappedMain
   }
 
-  const toggleTooltip = noMixedLanguage ? t('toggle.tooltip.noMix') : t('toggle.tooltip.mixed')
-  const toggleButton = (
-    <button
-      type="button"
-      className="dsh-xqcify-toggle"
-      aria-label={t('toggle.aria')}
-      aria-pressed={noMixedLanguage}
-      title={Tooltip === undefined ? toggleTooltip : undefined}
-      data-xqcify-no-mix-toggle=""
-      data-pressed={noMixedLanguage ? 'true' : undefined}
-      disabled={disabled}
-      onMouseDown={(event) => {
-        event.preventDefault()
-      }}
-      onClick={onToggleNoMixedLanguage}
-    >
-      {noMixedLanguage ? t('toggle.noMix') : t('toggle.mixed')}
-    </button>
-  )
+  const noMixTooltip = noMixedLanguage ? t('toggle.tooltip.noMix') : t('toggle.tooltip.mixed')
+  const wrappedNoMix = hasNoMix
+    ? wrapTooltip(
+        <button
+          type="button"
+          className="dsh-xqcify-toggle"
+          aria-label={t('toggle.aria')}
+          aria-pressed={noMixedLanguage}
+          title={Tooltip === undefined ? noMixTooltip : undefined}
+          data-xqcify-no-mix-toggle=""
+          data-pressed={noMixedLanguage ? 'true' : undefined}
+          data-last={hasThinking ? undefined : 'true'}
+          disabled={disabled}
+          onMouseDown={(event) => {
+            event.preventDefault()
+          }}
+          onClick={onToggleNoMixedLanguage}
+        >
+          {noMixedLanguage ? t('toggle.noMix') : t('toggle.mixed')}
+        </button>,
+        noMixTooltip,
+      )
+    : null
 
-  const wrappedToggle =
-    Tooltip === undefined ? (
-      toggleButton
-    ) : (
-      <Tooltip
-        label={toggleTooltip}
-        side="top"
-        delayMs={400}
-        disabled={tooltipDisabled}
-        portal
-      >
-        {toggleButton}
-      </Tooltip>
-    )
+  const thinkingTooltip = thinking ? t('thinking.tooltip.on') : t('thinking.tooltip.off')
+  const wrappedThinking = hasThinking
+    ? wrapTooltip(
+        <button
+          type="button"
+          className="dsh-xqcify-toggle"
+          aria-label={t('thinking.aria')}
+          aria-pressed={thinking}
+          title={Tooltip === undefined ? thinkingTooltip : undefined}
+          data-xqcify-thinking-toggle=""
+          data-pressed={thinking ? 'true' : undefined}
+          data-last="true"
+          disabled={disabled}
+          onMouseDown={(event) => {
+            event.preventDefault()
+          }}
+          onClick={onToggleThinking}
+        >
+          {t('thinking.label')}
+        </button>,
+        thinkingTooltip,
+      )
+    : null
 
   return (
     <div className="dsh-xqcify-group" data-xqcify-group="">
       {wrappedMain}
-      {wrappedToggle}
+      {wrappedNoMix}
+      {wrappedThinking}
     </div>
   )
 }

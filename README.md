@@ -6,17 +6,17 @@
 
 ## 功能特点
 
-- **每次实时调用 DeepSeek Flash**：直接复用你在 DeepSeek Harness 中已登录的 DeepSeek 账号（`deepseek-account`）或配置的官方 API Key（`deepseek-official`），自动按优先级查找并故障切换至 `deepseek-flash`（DeepSeek-V4.1-Flash），支持自动关闭慢速思考（`reasoningEffort: 'off'`）以保证低延迟。
-- **输入框按钮 + 快捷键 + 「不要中英混搭」即时开关**：
-  - 在对话输入框工具栏右侧（`conversation.input.right`）挂载 **`⚡ xQcify`** 按钮与旁边的 **`中英` / `不混搭`** 切换开关（自动记住你的开关偏好）：
-    - **中英（默认）**：保留原汁原味的中英混搭 xQc 口头禅与连珠炮胡言乱语；
-    - **不混搭**：在系统提示词中明确禁止中英混搭，把口头禅、胡言乱语与嘴瓢全部汉化为纯中文（英文输入则保持纯英文），仅原样保留原句里自带的代码、路径、URL 与标识符。
+- **每次实时调用 DeepSeek Flash**：直接复用你在 DeepSeek Harness 中已登录的 DeepSeek 账号（`deepseek-account`）或配置的官方 API Key（`deepseek-official`），自动按优先级查找并故障切换至 `deepseek-flash`（DeepSeek-V4.1-Flash），默认关闭思考（`reasoningEffort: 'off'`）保持极速，也可一键开启思考模式获得更贴题的改写。
+- **输入框按钮 + 快捷键 + 「不要中英混搭」/「思考模式」即时开关**：
+  - 在对话输入框工具栏右侧（`conversation.input.right`）挂载 **`⚡ xQcify`**、**`中英` / `不混搭`** 与 **`思考`** 组合按钮（开关偏好自动记忆）：
+    - **中英（默认） / 不混搭**：切换是否允许中英混搭；开启「不混搭」后把 xQc 的口头禅、胡言乱语与嘴瓢全部汉化为纯中文（英文输入则保持纯英文），仅原样保留原句自带的代码、路径、URL 与标识符。
+    - **思考（默认关）**：关闭时极速直出（`reasoningEffort: 'off'`）；点亮后开启 DeepSeek Flash 思考模式并自动扩展输出预算（过滤思考过程，仅把最终改写正文填回输入框）。
   - 默认快捷键：`Ctrl+Shift+X`（Windows / Web）、`⌘⇧X`（macOS）、`Ctrl+Shift+F9`（Desktop Linux）；如与其他快捷键冲突自动回退至 `Ctrl+Shift+F9` / `⌘⇧F9`，且可在 DSH 快捷键设置中自定义。
 - **只改写不自动发送**：生成完成后把草稿替换回输入框并持久化草稿，方便你先审阅或继续补充再按回车发送。
 - **支持一键撤销（`Ctrl+Z` / `⌘Z`）与防覆盖保护**：通过 DSH 编辑器 `insertText` 的版本检查（CAS）原子写入；如果你在 Flash 生成期间修改了草稿，插件会提示「草稿已变动」而不会覆盖你的新内容。
 - **再点换一版（Reroll）**：对已经改写过且未手动编辑的草稿再次点击 `⚡ xQcify`，会把原始需求与上一版内容一同发给 DeepSeek Flash，生成全新开场与比喻角度的新版本；手动修改草稿后会自动重置为新的原始需求。
 - **中英文自适应 + 技术字面量保护**：自动区分中文 / 英文提示词，严格保留行内反引号代码、文件路径、URL、标识符、引号字面量、具体数字与限制条件；自动拦截空输入、超 6000 字文本、`@` 引用芯片与三反引号代码块。
-- **附带 `/xqcify` 斜杠命令**：可在对话框中执行 `/xqcify <你的需求>` 直接预览一段 DeepSeek Flash 改写结果（不会发给 Agent）；支持 `/xqcify --pure <需求>`（或 `--no-mix`）临时禁止中英混搭，以及 `/xqcify --mix <需求>` 临时开启中英混搭。
+- **附带 `/xqcify` 斜杠命令**：可在对话框中执行 `/xqcify <你的需求>` 直接预览一段 DeepSeek Flash 改写结果（不会发给 Agent）；支持组合参数 `--pure` / `--no-mix`（禁止中英混搭）、`--mix`（允许混搭）、`--think`（开启思考模式）、`--no-think`（关闭思考模式），例如 `/xqcify --pure --think 帮我优化首页`。
 - **零运行时依赖 & 零本体侵入**：`dependencies` 为空，无需修改任何 DeepSeek Harness 源码，同时兼容 Web UI（HTTP）与 Electron Desktop（IPC）。
 
 ## 安装方法
@@ -76,6 +76,7 @@ dsh web --dump-config
     maxOutputTokens: 1024         # 可选：单次最大输出 token，范围 64 ~ 8192，默认 1024
     timeoutMs: 30000              # 可选：单次请求超时毫秒数，范围 1000 ~ 180000，默认 30000
     noMixedLanguage: false        # 可选：默认是否禁止中英混搭（供 /xqcify 命令或未传开关的调用方使用），默认 false
+    thinking: false               # 可选：默认是否开启 DeepSeek Flash 思考模式（供 /xqcify 命令或未传开关的调用方使用），默认 false
 ```
 
 ## 架构说明

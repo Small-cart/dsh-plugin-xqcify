@@ -25,20 +25,21 @@ export const inject = ['slots', 'locale', 'connection'] as const
 
 const SHORTCUT_ID = 'xqcify.rewrite'
 const NO_MIX_STORAGE_KEY = 'dsh-plugin-xqcify:no-mixed-language'
+const THINKING_STORAGE_KEY = 'dsh-plugin-xqcify:thinking'
 
-function readStoredNoMixedLanguage(): boolean {
+function readStoredFlag(key: string): boolean {
   try {
     if (typeof window === 'undefined' || window.localStorage === undefined) return false
-    return window.localStorage.getItem(NO_MIX_STORAGE_KEY) === '1'
+    return window.localStorage.getItem(key) === '1'
   } catch (_storageError) {
     return false
   }
 }
 
-function writeStoredNoMixedLanguage(value: boolean): void {
+function writeStoredFlag(key: string, value: boolean): void {
   try {
     if (typeof window === 'undefined' || window.localStorage === undefined) return
-    window.localStorage.setItem(NO_MIX_STORAGE_KEY, value ? '1' : '0')
+    window.localStorage.setItem(key, value ? '1' : '0')
   } catch (_storageError) {
     // Ignore storage quota or privacy-mode errors; in-memory toggle still works.
   }
@@ -117,15 +118,23 @@ export function apply(ctx: DshContext): void {
     return { ok: true, value: raw.value }
   }
 
-  const noMixedLanguage = createValueStore<boolean>(readStoredNoMixedLanguage())
+  const noMixedLanguage = createValueStore<boolean>(readStoredFlag(NO_MIX_STORAGE_KEY))
   const toggleNoMixedLanguage = (): void => {
     const next = !noMixedLanguage.getSnapshot()
     noMixedLanguage.set(next)
-    writeStoredNoMixedLanguage(next)
+    writeStoredFlag(NO_MIX_STORAGE_KEY, next)
+  }
+
+  const thinking = createValueStore<boolean>(readStoredFlag(THINKING_STORAGE_KEY))
+  const toggleThinking = (): void => {
+    const next = !thinking.getSnapshot()
+    thinking.set(next)
+    writeStoredFlag(THINKING_STORAGE_KEY, next)
   }
 
   const controller = createXqcifyController(remoteRewrite, {
     getNoMixedLanguage: () => noMixedLanguage.getSnapshot(),
+    getThinking: () => thinking.getSnapshot(),
   })
   const shortcutKeys = createValueStore<readonly string[]>([], sameStringArray)
   ctx.effect(() => () => {
@@ -171,8 +180,9 @@ export function apply(ctx: DshContext): void {
     order: 10,
     locale: LOCALE_NAMESPACE,
     inject: (sessionId: string) => ({
-      hooks: { shortcutKeys, noMixedLanguage },
+      hooks: { shortcutKeys, noMixedLanguage, thinking },
       onToggleNoMixedLanguage: toggleNoMixedLanguage,
+      onToggleThinking: toggleThinking,
       onRewrite: (
         input: Parameters<typeof controller.rewrite>[1],
         inputActions: Parameters<typeof controller.rewrite>[2],

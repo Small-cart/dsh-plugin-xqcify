@@ -156,6 +156,7 @@ describe('resolveHostConfig', () => {
       maxOutputTokens: 1024,
       timeoutMs: 30_000,
       noMixedLanguage: false,
+      thinking: false,
     })
 
     expect(
@@ -166,6 +167,7 @@ describe('resolveHostConfig', () => {
         maxOutputTokens: 512,
         timeoutMs: 15_000,
         noMixedLanguage: true,
+        thinking: true,
       }),
     ).toEqual({
       provider: 'deepseek-official',
@@ -174,6 +176,7 @@ describe('resolveHostConfig', () => {
       maxOutputTokens: 512,
       timeoutMs: 15_000,
       noMixedLanguage: true,
+      thinking: true,
     })
 
     expect(() => resolveHostConfig({ temperature: 9 })).toThrow(/temperature/)

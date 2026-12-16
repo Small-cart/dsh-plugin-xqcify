@@ -11,6 +11,7 @@ import type {
   DshLlmGenerateOptions,
   DshLlmModelInfo,
   DshLlmProviderInfo,
+  DshLlmResolvedModelInfo,
   DshLlmRuntime,
   DshLlmStreamChunk,
 } from '../types/dsh-ambient.d.ts'
@@ -251,17 +252,53 @@ async function consumeTextStream(
   return cleaned
 }
 
+const PREFERRED_THINKING_EFFORTS = ['medium', 'high', 'on', 'low'] as const
+const MIN_THINKING_MAX_TOKENS = 4096
+const MAX_THINKING_MAX_TOKENS = 8192
+
+function selectReasoningEffort(
+  modelInfo: DshLlmResolvedModelInfo,
+  thinking: boolean,
+): string | undefined {
+  const reasoning = modelInfo.reasoning
+  if (reasoning === undefined || reasoning.efforts.length === 0) return undefined
+
+  if (!thinking) {
+    return reasoning.efforts.find(effort => effort.id === 'off')?.id
+  }
+
+  if (
+    reasoning.defaultEffort !== undefined &&
+    reasoning.defaultEffort !== 'off' &&
+    reasoning.efforts.some(effort => effort.id === reasoning.defaultEffort)
+  ) {
+    return reasoning.defaultEffort
+  }
+
+  for (const preferred of PREFERRED_THINKING_EFFORTS) {
+    const match = reasoning.efforts.find(effort => effort.id === preferred)
+    if (match !== undefined) return match.id
+  }
+
+  return reasoning.efforts.find(effort => effort.id !== 'off')?.id
+}
+
 async function invokeSingleRoute(
   llm: DshLlmRuntime,
   candidate: FlashRouteCandidate,
   system: string,
   user: string,
   config: ResolvedXqcifyHostConfig,
+  thinking: boolean,
   signal: AbortSignal,
 ): Promise<XqcifyRewriteResponse> {
   const messages: DshLlmGenerateOptions['messages'] = [
     { role: 'user', content: [{ type: 'text', text: user }] },
   ]
+  // Reasoning tokens share the output token budget; expand budget when thinking is enabled so final text isn't truncated.
+  const maxTokens = thinking
+    ? Math.min(MAX_THINKING_MAX_TOKENS, Math.max(config.maxOutputTokens, MIN_THINKING_MAX_TOKENS))
+    : config.maxOutputTokens
 
   let stream: AsyncIterable<DshLlmStreamChunk>
   if (typeof llm.prepareCall === 'function') {
@@ -269,13 +306,13 @@ async function invokeSingleRoute(
       {
         provider: candidate.provider,
         model: candidate.model,
-        maxTokens: config.maxOutputTokens,
+        maxTokens,
         temperature: config.temperature,
       },
       signal,
       (controls, modelInfo) => {
-        const off = modelInfo.reasoning?.efforts.find(effort => effort.id === 'off')?.id
-        return off === undefined ? controls : { ...controls, reasoningEffort: off }
+        const effort = selectReasoningEffort(modelInfo, thinking)
+        return effort === undefined ? controls : { ...controls, reasoningEffort: effort }
       },
     )
     signal.throwIfAborted()
@@ -289,7 +326,7 @@ async function invokeSingleRoute(
     stream = llm.stream({
       provider: candidate.provider,
       model: candidate.model,
-      maxTokens: config.maxOutputTokens,
+      maxTokens,
       system,
       messages,
       temperature: config.temperature,
@@ -344,6 +381,7 @@ export async function rewriteWithDeepSeekFlash(
     )
   }
 
+  const thinking = request.thinking ?? config.thinking
   const prompt = buildXqcFlashPrompt({
     prompt: checked.body,
     previous: request.previous,
@@ -375,6 +413,7 @@ export async function rewriteWithDeepSeekFlash(
           prompt.system,
           prompt.user,
           config,
+          thinking,
           combinedSignal,
         )
       } catch (error) {

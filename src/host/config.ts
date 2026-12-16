@@ -13,6 +13,8 @@ export interface XqcifyHostConfig {
   readonly timeoutMs?: number
   /** Default setting for disabling Chinese/English mixing when a caller omits the flag. @default false */
   readonly noMixedLanguage?: boolean
+  /** Default setting for enabling DeepSeek Flash thinking/reasoning mode when a caller omits the flag. @default false */
+  readonly thinking?: boolean
 }
 
 export interface ResolvedXqcifyHostConfig {
@@ -22,12 +24,14 @@ export interface ResolvedXqcifyHostConfig {
   readonly maxOutputTokens: number
   readonly timeoutMs: number
   readonly noMixedLanguage: boolean
+  readonly thinking: boolean
 }
 
 export const DEFAULT_TEMPERATURE = 0.9
 export const DEFAULT_MAX_OUTPUT_TOKENS = 1024
 export const DEFAULT_TIMEOUT_MS = 30_000
 export const DEFAULT_NO_MIXED_LANGUAGE = false
+export const DEFAULT_THINKING = false
 
 /**
  * Validate and resolve optional plugin configuration passed from Cordis.
@@ -42,6 +46,7 @@ export function resolveHostConfig(raw?: XqcifyHostConfig): ResolvedXqcifyHostCon
       maxOutputTokens: DEFAULT_MAX_OUTPUT_TOKENS,
       timeoutMs: DEFAULT_TIMEOUT_MS,
       noMixedLanguage: DEFAULT_NO_MIXED_LANGUAGE,
+      thinking: DEFAULT_THINKING,
     }
   }
 
@@ -75,6 +80,11 @@ export function resolveHostConfig(raw?: XqcifyHostConfig): ResolvedXqcifyHostCon
     throw new Error('dsh-plugin-xqcify: config.noMixedLanguage must be a boolean when set')
   }
 
+  const thinking = raw.thinking ?? DEFAULT_THINKING
+  if (typeof thinking !== 'boolean') {
+    throw new Error('dsh-plugin-xqcify: config.thinking must be a boolean when set')
+  }
+
   return {
     provider,
     model,
@@ -82,5 +92,6 @@ export function resolveHostConfig(raw?: XqcifyHostConfig): ResolvedXqcifyHostCon
     maxOutputTokens,
     timeoutMs,
     noMixedLanguage,
+    thinking,
   }
 }

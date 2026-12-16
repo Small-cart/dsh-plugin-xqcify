@@ -98,6 +98,8 @@ function flashKeyForErrorCode(code: string): XqcifyFlashKey {
 export interface XqcifyControllerOptions {
   /** Read the live no-mixed-language switch state for each rewrite request. */
   readonly getNoMixedLanguage?: () => boolean
+  /** Read the live DeepSeek Flash thinking-mode switch state for each rewrite request. */
+  readonly getThinking?: () => boolean
 }
 
 /**
@@ -150,12 +152,14 @@ export function createXqcifyController(
 
       try {
         const noMixedLanguage = options?.getNoMixedLanguage?.() ?? false
+        const thinking = options?.getThinking?.() ?? false
         const result = await remoteRewrite(
           {
             prompt: checked.body,
             ...(repeat ? { previous: memo.previous } : {}),
             attempt,
             noMixedLanguage,
+            thinking,
           },
           controller.signal,
         )

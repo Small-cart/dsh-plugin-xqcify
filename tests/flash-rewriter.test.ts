@@ -185,6 +185,38 @@ describe('rewriteWithDeepSeekFlash', () => {
     expect(calls[0]?.maxTokens).toBe(1024)
   })
 
+  it('enables reasoningEffort, expands token budget, and ignores reasoning-delta when thinking=true', async () => {
+    const { llm, calls } = createMockLlm({
+      providers: [{ id: 'deepseek-official', name: 'DeepSeek' }],
+      modelsByProvider: {
+        'deepseek-official': [{ provider: 'deepseek-official', id: 'deepseek-flash', name: 'DeepSeek-V4.1-Flash' }],
+      },
+      reasoningEfforts: [
+        { id: 'off', name: 'Off' },
+        { id: 'medium', name: 'Medium' },
+        { id: 'high', name: 'High' },
+      ],
+      onStream: () =>
+        chunksOf([
+          { type: 'reasoning-delta', index: 0, text: '先思考一下怎么组织 xQc 风格吐槽…' },
+          { type: 'block-end', index: 0, block: { type: 'reasoning' } },
+          { type: 'text-delta', index: 1, text: 'Okay, look, 把 `src/login.ts` 给我修干净，LOCK IN!' },
+          { type: 'finish', reason: { kind: 'stop' } },
+        ]),
+    })
+
+    const result = await rewriteWithDeepSeekFlash(
+      llm,
+      { prompt: '帮我修一下 `src/login.ts` 的报错', thinking: true },
+      defaultConfig,
+    )
+
+    expect(result.text).toBe('Okay, look, 把 `src/login.ts` 给我修干净，LOCK IN!')
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.reasoningEffort).toBe('medium')
+    expect(calls[0]?.maxTokens).toBe(4096)
+  })
+
   it('omits reasoningEffort when model does not advertise "off" and reads block-end fallback', async () => {
     const { llm, calls } = createMockLlm({
       providers: [{ id: 'deepseek-official', name: 'DeepSeek' }],

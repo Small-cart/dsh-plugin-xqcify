@@ -15,6 +15,8 @@ export interface XqcifyRewriteRequest {
   readonly attempt?: number
   /** When true, forbid mixing Chinese and English slang in the rewritten output (preserving verbatim literals). */
   readonly noMixedLanguage?: boolean
+  /** When true, enable DeepSeek Flash thinking/reasoning mode before producing the rewritten prompt. */
+  readonly thinking?: boolean
 }
 
 /** Successful rewrite payload returned from the Host plugin. */

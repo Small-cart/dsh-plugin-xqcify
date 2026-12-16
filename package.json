@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-xqcify",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Expand a plain prompt into xQc-style livestream commentary using DeepSeek Flash in DeepSeek Harness.",
   "author": "Small-cart",
   "repository": {
